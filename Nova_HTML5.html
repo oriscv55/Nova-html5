@@ -1,0 +1,1774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTML / CSS / JS Editor</title>
+  <style>
+    :root {
+      --bg-app: #1e1e2e;
+      --bg-bar: #181825;
+      --bg-card: #181825;
+      --border: #313244;
+      --border-hover: #45475a;
+      --text-main: #cdd6f4;
+      --text-muted: #a6adc8;
+      --text-code: #f5e0dc;
+      --html-orange: #f97316;
+      --css-blue: #3b82f6;
+      --js-yellow: #eab308;
+      --accent: #89b4fa;
+      --danger: #f38ba8;
+
+      /* Syntax palette */
+      --syn-tag: #f38ba8;
+      --syn-attr: #fab387;
+      --syn-prop: #89b4fa;
+      --syn-val: #a6e3a1;
+      --syn-kw: #cba6f7;
+      --syn-str: #f9e2af;
+      --syn-num: #fab387;
+      --syn-comment: #6c7086;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    *::selection {
+      background-color: transparent;
+      color: inherit;
+    }
+
+    *::-moz-selection {
+      background-color: transparent;
+      color: inherit;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+    }
+
+    .hidden-file-input {
+      position: fixed;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    header {
+      display: flex;
+      align-items: stretch;
+      padding: 0.45rem 0.65rem;
+      background-color: var(--bg-bar);
+      border-bottom: 1px solid var(--border);
+      width: 100%;
+    }
+
+    .nav-bars {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+
+    .nav-bar {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.75rem;
+      background-color: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.2s ease, color 0.2s ease, opacity 0.2s ease, border-color 0.2s ease;
+    }
+
+    .nav-bar:hover {
+      transform: translateY(-1px);
+      color: var(--text-main);
+    }
+
+    .nav-bar:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    .nav-bar.active {
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+
+    .nav-bar svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+
+    .nav-bar:hover svg {
+      transform: scale(1.12);
+    }
+
+    .lang-nav {
+      padding: 0.35rem 0.55rem;
+      font-size: 0.82rem;
+      opacity: 0.8;
+    }
+
+    .lang-nav:hover,
+    .lang-nav.active {
+      opacity: 1;
+    }
+
+    .lang-html { color: var(--html-orange); }
+    .lang-css { color: var(--css-blue); }
+    .lang-js { color: var(--js-yellow); }
+
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .screen.active {
+      display: flex;
+      animation: paneFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes paneFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Home Screen */
+    .home-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .home-actions {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.55rem 0.9rem;
+      background-color: var(--bg-bar);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .action-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-hover);
+      color: var(--text-code);
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    .action-btn.small {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .action-btn.primary {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .action-btn.danger {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .project-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .project-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .project-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-hover);
+    }
+
+    .project-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .project-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-time {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .project-right {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-shrink: 0;
+    }
+
+    .project-badges {
+      display: flex;
+      gap: 0.4rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+
+    .badge-html { color: var(--html-orange); }
+    .badge-css { color: var(--css-blue); }
+    .badge-js { color: var(--js-yellow); }
+
+    .empty-state {
+      padding: 2.5rem 1rem;
+      text-align: center;
+      color: var(--text-muted);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+    }
+
+    /* Details View */
+    .detail-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      padding: 1rem;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .detail-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .detail-row span:last-child {
+      color: var(--text-main);
+      font-weight: 600;
+    }
+
+    .detail-btns {
+      display: flex;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+      margin-top: 0.25rem;
+    }
+
+    /* Editor & Preview */
+    .pane {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .pane.active {
+      display: flex;
+      animation: paneFadeIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.4rem 0.65rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      background-color: var(--bg-bar);
+      border-bottom: 1px solid var(--border);
+      gap: 0.5rem;
+      width: 100%;
+    }
+
+    .pane-header .nav-bars {
+      flex: 1;
+    }
+
+    .editor-surface {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      overflow: hidden;
+      background-color: var(--bg-app);
+    }
+
+    .line-numbers {
+      width: 44px;
+      padding: 1rem 0.45rem 1rem 0.35rem;
+      background-color: var(--bg-bar);
+      border-right: 1px solid var(--border);
+      color: var(--text-muted);
+      font-family: "JetBrains Mono", "Fira Code", Consolas, Monaco, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      flex-shrink: 0;
+      white-space: pre;
+    }
+
+    .code-stack {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    pre.code-colored,
+    textarea.code-input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      padding: 1rem 1rem;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, Monaco, monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 2;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    pre.code-colored {
+      margin: 0;
+      color: var(--text-code);
+      pointer-events: none;
+      overflow: auto;
+      scrollbar-width: none;
+    }
+
+    pre.code-colored::-webkit-scrollbar {
+      display: none;
+    }
+
+    textarea.code-input {
+      resize: none;
+      border: none;
+      outline: none;
+      background-color: transparent;
+      color: transparent;
+      caret-color: var(--text-main);
+      overflow: auto;
+    }
+
+    .tok-tag { color: var(--syn-tag); }
+    .tok-attr { color: var(--syn-attr); }
+    .tok-prop { color: var(--syn-prop); }
+    .tok-val { color: var(--syn-val); }
+    .tok-kw { color: var(--syn-kw); font-weight: 600; }
+    .tok-str { color: var(--syn-str); }
+    .tok-num { color: var(--syn-num); }
+    .tok-comment { color: var(--syn-comment); font-style: italic; }
+
+    iframe#previewFrame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background-color: #ffffff;
+    }
+
+    .symbols-bar {
+      display: none;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.65rem;
+      background-color: var(--bg-bar);
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .symbols-bar.visible {
+      display: flex;
+    }
+
+    .symbol-btn {
+      flex: 0 0 auto;
+      min-width: 34px;
+      height: 30px;
+      padding: 0 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-main);
+      font-family: "JetBrains Mono", "Fira Code", Consolas, Monaco, monospace;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .symbol-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-hover);
+      color: var(--text-code);
+    }
+
+    .symbol-btn:active {
+      transform: scale(0.95);
+    }
+
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      background-color: var(--bg-bar);
+      border-top: 1px solid var(--border);
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      gap: 1rem;
+    }
+
+    .floating-pen-wrap {
+      position: fixed;
+      top: 6.4rem;
+      right: 0.75rem;
+      z-index: 30;
+      display: none;
+    }
+
+    .floating-pen-wrap.visible {
+      display: block;
+    }
+
+    .floating-pen-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      background-color: var(--bg-bar);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-main);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      outline: none;
+      transition: transform 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .floating-pen-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--border-hover);
+      color: var(--text-code);
+    }
+
+    .floating-pen-btn:active {
+      transform: scale(0.95);
+    }
+
+    .floating-pen-btn svg {
+      width: 16px;
+      height: 16px;
+      transition: transform 0.2s ease;
+    }
+
+    .floating-pen-btn:hover svg {
+      transform: rotate(-8deg) scale(1.08);
+    }
+
+    .pen-menu {
+      position: absolute;
+      top: 44px;
+      right: 0;
+      min-width: 155px;
+      display: none;
+      flex-direction: column;
+      background-color: var(--bg-bar);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      animation: menuPop 0.16s ease;
+    }
+
+    .pen-menu.open {
+      display: flex;
+    }
+
+    @keyframes menuPop {
+      from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .pen-menu-item {
+      padding: 0.55rem 0.8rem;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      outline: none;
+      transition: color 0.15s ease;
+    }
+
+    .pen-menu-item:last-child {
+      border-bottom: none;
+    }
+
+    .pen-menu-item:hover {
+      color: var(--text-code);
+    }
+
+    .pen-menu-item:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .snippet-list {
+      display: none;
+      flex-direction: column;
+      background-color: var(--bg-app);
+      border-top: 1px solid var(--border);
+    }
+
+    .snippet-list.open {
+      display: flex;
+    }
+
+    .snippet-option {
+      padding: 0.5rem 0.8rem;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .snippet-option:last-child {
+      border-bottom: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="nav-bars" id="topNav" aria-label="Navigation"></nav>
+    <input class="hidden-file-input" type="file" id="fileUploadInput" accept=".html,.htm,.css,.js,.txt" multiple />
+  </header>
+
+  <div class="floating-pen-wrap" id="floatingPenWrap">
+    <button class="floating-pen-btn" id="floatingPenBtn" type="button" aria-label="Editor actions" aria-expanded="false" aria-controls="penMenu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+    </button>
+    <div class="pen-menu" id="penMenu" role="menu">
+      <button class="pen-menu-item" id="backHomeAction" type="button" role="menuitem">Home</button>
+      <button class="pen-menu-item" id="snippetsAction" type="button" role="menuitem">Snippets</button>
+      <div class="snippet-list" id="snippetList"></div>
+      <button class="pen-menu-item" id="undoAction" type="button" role="menuitem">Undo</button>
+      <button class="pen-menu-item" id="redoAction" type="button" role="menuitem">Redo</button>
+      <button class="pen-menu-item" id="selectAllAction" type="button" role="menuitem">Select All</button>
+      <button class="pen-menu-item" id="pasteAction" type="button" role="menuitem">Paste</button>
+      <button class="pen-menu-item" id="clearAction" type="button" role="menuitem">Clear</button>
+    </div>
+  </div>
+
+  <main class="workspace">
+    <!-- Home Screen -->
+    <section class="screen active" id="homeScreen">
+      <div class="home-scroll">
+        <div class="home-actions">
+          <button class="action-btn primary" id="newProjectBtn" type="button">+ New Project</button>
+        </div>
+
+        <div class="project-list" id="projectList"></div>
+      </div>
+    </section>
+
+    <!-- Project Details Screen -->
+    <section class="screen" id="detailsScreen">
+      <div class="home-scroll">
+        <div class="home-actions">
+          <button class="action-btn" id="backToHomeBtn" type="button">Back to Home</button>
+        </div>
+        <div class="detail-panel" id="detailPanel"></div>
+      </div>
+    </section>
+
+    <!-- Editor Screen -->
+    <section class="screen" id="editorScreen">
+      <div class="pane active" id="htmlPane">
+        <div class="pane-header">
+          <nav class="nav-bars" aria-label="Language tabs">
+            <button class="nav-bar lang-nav lang-html active" type="button" data-pane="htmlPane" aria-pressed="true">
+              <span>HTML</span>
+            </button>
+            <button class="nav-bar lang-nav lang-css" type="button" data-pane="cssPane" aria-pressed="false">
+              <span>CSS</span>
+            </button>
+            <button class="nav-bar lang-nav lang-js" type="button" data-pane="jsPane" aria-pressed="false">
+              <span>JS</span>
+            </button>
+          </nav>
+        </div>
+        <div class="editor-surface">
+          <div class="line-numbers" id="htmlLines" aria-hidden="true">1</div>
+          <div class="code-stack">
+            <pre class="code-colored" id="htmlColored" aria-hidden="true"></pre>
+            <textarea class="code-input" id="htmlCode" spellcheck="false" placeholder=""></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="cssPane">
+        <div class="pane-header">
+          <nav class="nav-bars" aria-label="Language tabs">
+            <button class="nav-bar lang-nav lang-html" type="button" data-pane="htmlPane" aria-pressed="false">
+              <span>HTML</span>
+            </button>
+            <button class="nav-bar lang-nav lang-css active" type="button" data-pane="cssPane" aria-pressed="true">
+              <span>CSS</span>
+            </button>
+            <button class="nav-bar lang-nav lang-js" type="button" data-pane="jsPane" aria-pressed="false">
+              <span>JS</span>
+            </button>
+          </nav>
+        </div>
+        <div class="editor-surface">
+          <div class="line-numbers" id="cssLines" aria-hidden="true">1</div>
+          <div class="code-stack">
+            <pre class="code-colored" id="cssColored" aria-hidden="true"></pre>
+            <textarea class="code-input" id="cssCode" spellcheck="false" placeholder=""></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="jsPane">
+        <div class="pane-header">
+          <nav class="nav-bars" aria-label="Language tabs">
+            <button class="nav-bar lang-nav lang-html" type="button" data-pane="htmlPane" aria-pressed="false">
+              <span>HTML</span>
+            </button>
+            <button class="nav-bar lang-nav lang-css" type="button" data-pane="cssPane" aria-pressed="false">
+              <span>CSS</span>
+            </button>
+            <button class="nav-bar lang-nav lang-js active" type="button" data-pane="jsPane" aria-pressed="true">
+              <span>JS</span>
+            </button>
+          </nav>
+        </div>
+        <div class="editor-surface">
+          <div class="line-numbers" id="jsLines" aria-hidden="true">1</div>
+          <div class="code-stack">
+            <pre class="code-colored" id="jsColored" aria-hidden="true"></pre>
+            <textarea class="code-input" id="jsCode" spellcheck="false" placeholder=""></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Preview Screen -->
+    <section class="screen" id="previewScreen">
+      <div class="pane-header">
+        <span>Preview</span>
+      </div>
+      <iframe id="previewFrame" title="Combined HTML, CSS, and JS Preview" sandbox="allow-scripts"></iframe>
+    </section>
+  </main>
+
+  <div class="symbols-bar" id="symbolsBar" role="toolbar" aria-label="Code symbols"></div>
+
+  <footer>
+    <div class="stats">
+      <span id="lineCount">Lines: 1</span>
+      <span id="charCount">Chars: 0</span>
+      <span id="cursorPos">Ln 1, Col 1</span>
+    </div>
+  </footer>
+
+  <script>
+    const STORAGE_KEY = 'html_css_js_projects_v1';
+    const SYMBOLS = [
+      '<', '>', '/', '{', '}', '(', ')', '[', ']',
+      ';', ':', '"', "'", '`', '=', '!', '&', '#',
+      '$', '@', '+', '-', '*', '.', ',', '?'
+    ];
+    const VOID_TAGS = new Set([
+      'area', 'base', 'br', 'col', 'embed', 'hr', 'img',
+      'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'
+    ]);
+
+    const SNIPPETS = {
+      htmlPane: [
+        { label: 'Div Box', code: '<div class="box">\n  \n</div>' },
+        { label: 'Button', code: '<button type="button">Click</button>' },
+        { label: 'Input + Label', code: '<label for="inputId">Label</label>\n<input id="inputId" type="text" />' },
+        { label: 'Link', code: '<a href="#">Link</a>' }
+      ],
+      cssPane: [
+        { label: 'Flex Center', code: '.center {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}' },
+        { label: 'Grid', code: '.grid {\n  display: grid;\n  grid-template-columns: repeat(2, 1fr);\n  gap: 1rem;\n}' },
+        { label: 'Card Style', code: '.card {\n  padding: 1rem;\n  border-radius: 10px;\n  background: #1e293b;\n}' }
+      ],
+      jsPane: [
+        { label: 'Query Selector', code: "const el = document.querySelector('.box');" },
+        { label: 'Click Event', code: "el.addEventListener('click', () => {\n  \n});" },
+        { label: 'Function', code: 'function run() {\n  \n}' }
+      ]
+    };
+
+    const topNav = document.getElementById('topNav');
+    const screens = Array.from(document.querySelectorAll('.screen'));
+    const langButtons = Array.from(document.querySelectorAll('.lang-nav'));
+    const panes = Array.from(document.querySelectorAll('.pane'));
+    const htmlArea = document.getElementById('htmlCode');
+    const cssArea = document.getElementById('cssCode');
+    const jsArea = document.getElementById('jsCode');
+    const htmlLines = document.getElementById('htmlLines');
+    const cssLines = document.getElementById('cssLines');
+    const jsLines = document.getElementById('jsLines');
+    const htmlColored = document.getElementById('htmlColored');
+    const cssColored = document.getElementById('cssColored');
+    const jsColored = document.getElementById('jsColored');
+    const previewFrame = document.getElementById('previewFrame');
+    const symbolsBar = document.getElementById('symbolsBar');
+    const floatingPenWrap = document.getElementById('floatingPenWrap');
+    const floatingPenBtn = document.getElementById('floatingPenBtn');
+    const penMenu = document.getElementById('penMenu');
+    const backHomeAction = document.getElementById('backHomeAction');
+    const snippetsAction = document.getElementById('snippetsAction');
+    const snippetList = document.getElementById('snippetList');
+    const undoAction = document.getElementById('undoAction');
+    const redoAction = document.getElementById('redoAction');
+    const selectAllAction = document.getElementById('selectAllAction');
+    const pasteAction = document.getElementById('pasteAction');
+    const clearAction = document.getElementById('clearAction');
+    const newProjectBtn = document.getElementById('newProjectBtn');
+    const fileUploadInput = document.getElementById('fileUploadInput');
+    const projectListEl = document.getElementById('projectList');
+    const backToHomeBtn = document.getElementById('backToHomeBtn');
+    const detailPanelEl = document.getElementById('detailPanel');
+    const lineCountEl = document.getElementById('lineCount');
+    const charCountEl = document.getElementById('charCount');
+    const cursorPosEl = document.getElementById('cursorPos');
+
+    const editors = [htmlArea, cssArea, jsArea];
+    let activeEditor = htmlArea;
+    let activePaneId = 'htmlPane';
+    let currentScreenId = 'homeScreen';
+    let selectedDetailId = null;
+    let saveTimer = null;
+
+    let state = {
+      projects: [],
+      currentProjectId: null
+    };
+
+    const historyMap = new Map();
+    editors.forEach((area) => {
+      historyMap.set(area, { undoStack: [], redoStack: [] });
+    });
+
+    function formatTime(isoString) {
+      if (!isoString) return 'Unknown';
+      const d = new Date(isoString);
+      if (Number.isNaN(d.getTime())) return isoString;
+      return d.toLocaleString();
+    }
+
+    function getCurrentProject() {
+      return state.projects.find((p) => p.id === state.currentProjectId) || null;
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        const proj = getCurrentProject();
+        if (proj) {
+          proj.html = htmlArea.value;
+          proj.css = cssArea.value;
+          proj.js = jsArea.value;
+          proj.updatedAt = new Date().toISOString();
+          renderProjectsList();
+        }
+        persistState();
+      }, 250);
+    }
+
+    function saveNow() {
+      clearTimeout(saveTimer);
+      const proj = getCurrentProject();
+      if (proj) {
+        proj.html = htmlArea.value;
+        proj.css = cssArea.value;
+        proj.js = jsArea.value;
+        proj.updatedAt = new Date().toISOString();
+        renderProjectsList();
+      }
+      persistState();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.projects)) {
+          state.projects = parsed.projects;
+          state.currentProjectId = parsed.currentProjectId || null;
+        }
+      } catch {
+        // Start empty on error
+      }
+    }
+
+    function triggerFileUpload() {
+      fileUploadInput.value = '';
+      fileUploadInput.focus();
+      fileUploadInput.click();
+    }
+
+    function renderTopNav() {
+      topNav.innerHTML = '';
+
+      if (currentScreenId === 'homeScreen' || currentScreenId === 'detailsScreen') {
+        const homeBtn = document.createElement('button');
+        homeBtn.type = 'button';
+        homeBtn.className = `nav-bar ${currentScreenId === 'homeScreen' ? 'active' : ''}`;
+        homeBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"></path>
+          </svg>
+          <span>Home</span>
+        `;
+        homeBtn.addEventListener('click', () => switchScreen('homeScreen'));
+
+        const uploadBtn = document.createElement('button');
+        uploadBtn.type = 'button';
+        uploadBtn.className = 'nav-bar';
+        uploadBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>Upload Files</span>
+        `;
+        uploadBtn.addEventListener('click', triggerFileUpload);
+
+        topNav.appendChild(homeBtn);
+        topNav.appendChild(uploadBtn);
+      } else {
+        const editorBtn = document.createElement('button');
+        editorBtn.type = 'button';
+        editorBtn.className = `nav-bar ${currentScreenId === 'editorScreen' ? 'active' : ''}`;
+        editorBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+            <line x1="8" y1="21" x2="16" y2="21"></line>
+            <line x1="12" y1="17" x2="12" y2="21"></line>
+          </svg>
+          <span>Editor</span>
+        `;
+        editorBtn.addEventListener('click', () => switchScreen('editorScreen'));
+
+        const previewBtn = document.createElement('button');
+        previewBtn.type = 'button';
+        previewBtn.className = `nav-bar ${currentScreenId === 'previewScreen' ? 'active' : ''}`;
+        previewBtn.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+          <span>Preview</span>
+        `;
+        previewBtn.addEventListener('click', () => switchScreen('previewScreen'));
+
+        topNav.appendChild(editorBtn);
+        topNav.appendChild(previewBtn);
+      }
+    }
+
+    function createProject(name, { html = '', css = '', js = '' } = {}, openAfter = true) {
+      const now = new Date().toISOString();
+      const project = {
+        id: 'proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        name: (name || 'Untitled Project').trim(),
+        html,
+        css,
+        js,
+        createdAt: now,
+        updatedAt: now
+      };
+      state.projects.unshift(project);
+      state.currentProjectId = project.id;
+      loadProjectIntoEditors(project);
+      renderProjectsList();
+      persistState();
+      if (openAfter) {
+        switchScreen('editorScreen');
+      }
+      return project;
+    }
+
+    function renameProject(projectId) {
+      const proj = state.projects.find((p) => p.id === projectId);
+      if (!proj) return;
+      const nextName = window.prompt('New project name:', proj.name);
+      if (nextName === null) return;
+      const trimmed = nextName.trim();
+      if (!trimmed) return;
+      proj.name = trimmed;
+      proj.updatedAt = new Date().toISOString();
+      renderProjectsList();
+      if (currentScreenId === 'detailsScreen' && selectedDetailId === projectId) {
+        renderProjectDetails(projectId);
+      }
+      persistState();
+    }
+
+    function loadProjectIntoEditors(project) {
+      htmlArea.value = project ? project.html || '' : '';
+      cssArea.value = project ? project.css || '' : '';
+      jsArea.value = project ? project.js || '' : '';
+      editors.forEach((area) => {
+        historyMap.set(area, { undoStack: [], redoStack: [] });
+        syncColoredView(area);
+      });
+      updateStats(activeEditor);
+      updateHistoryButtons();
+    }
+
+    function deleteProject(projectId) {
+      state.projects = state.projects.filter((p) => p.id !== projectId);
+      if (state.currentProjectId === projectId) {
+        state.currentProjectId = state.projects[0]?.id || null;
+        loadProjectIntoEditors(getCurrentProject());
+      }
+      renderProjectsList();
+      persistState();
+      switchScreen('homeScreen');
+    }
+
+    function downloadProject(project) {
+      if (!project) return;
+      const combined = buildCombinedDocument(project.html || '', project.css || '', project.js || '');
+      const safeName = (project.name || 'project').replace(/[^a-zA-Z0-9-_]/g, '_') + '.html';
+      const blob = new Blob([combined], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = safeName;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderProjectsList() {
+      projectListEl.innerHTML = '';
+      if (state.projects.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No projects yet. Create a new project or upload files to start coding.';
+        projectListEl.appendChild(empty);
+        return;
+      }
+
+      state.projects.forEach((proj) => {
+        const card = document.createElement('div');
+        card.className = 'project-card';
+
+        const meta = document.createElement('div');
+        meta.className = 'project-meta';
+
+        const title = document.createElement('div');
+        title.className = 'project-name';
+        title.textContent = proj.name;
+
+        const time = document.createElement('div');
+        time.className = 'project-time';
+        time.textContent = `Created: ${formatTime(proj.createdAt)}`;
+
+        meta.appendChild(title);
+        meta.appendChild(time);
+
+        const right = document.createElement('div');
+        right.className = 'project-right';
+
+        const badges = document.createElement('div');
+        badges.className = 'project-badges';
+        badges.innerHTML = `<span class="badge-html">HTML</span><span class="badge-css">CSS</span><span class="badge-js">JS</span>`;
+
+        const renameBtn = document.createElement('button');
+        renameBtn.type = 'button';
+        renameBtn.className = 'action-btn small';
+        renameBtn.textContent = 'Rename';
+        renameBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          renameProject(proj.id);
+        });
+
+        right.appendChild(badges);
+        right.appendChild(renameBtn);
+
+        card.appendChild(meta);
+        card.appendChild(right);
+
+        card.addEventListener('click', () => {
+          selectedDetailId = proj.id;
+          renderProjectDetails(proj.id);
+          switchScreen('detailsScreen');
+        });
+
+        projectListEl.appendChild(card);
+      });
+    }
+
+    function renderProjectDetails(projectId) {
+      const proj = state.projects.find((p) => p.id === projectId);
+      if (!proj) {
+        detailPanelEl.innerHTML = '<div class="empty-state">Project not found.</div>';
+        return;
+      }
+
+      const htmlChars = (proj.html || '').length;
+      const cssChars = (proj.css || '').length;
+      const jsChars = (proj.js || '').length;
+
+      detailPanelEl.innerHTML = `
+        <div class="detail-title">${escapeHtml(proj.name)}</div>
+        <div class="detail-row"><span>Created at</span><span>${escapeHtml(formatTime(proj.createdAt))}</span></div>
+        <div class="detail-row"><span>Last updated</span><span>${escapeHtml(formatTime(proj.updatedAt))}</span></div>
+        <div class="detail-row"><span>HTML size</span><span>${htmlChars} chars</span></div>
+        <div class="detail-row"><span>CSS size</span><span>${cssChars} chars</span></div>
+        <div class="detail-row"><span>JS size</span><span>${jsChars} chars</span></div>
+        <div class="detail-btns">
+          <button class="action-btn primary" id="openProjBtn" type="button">Open in Editor</button>
+          <button class="action-btn" id="renameProjBtn" type="button">Rename</button>
+          <button class="action-btn" id="downloadProjBtn" type="button">Download HTML</button>
+          <button class="action-btn danger" id="deleteProjBtn" type="button">Delete</button>
+        </div>
+      `;
+
+      document.getElementById('openProjBtn').addEventListener('click', () => {
+        state.currentProjectId = proj.id;
+        loadProjectIntoEditors(proj);
+        persistState();
+        switchScreen('editorScreen');
+      });
+
+      document.getElementById('renameProjBtn').addEventListener('click', () => {
+        renameProject(proj.id);
+      });
+
+      document.getElementById('downloadProjBtn').addEventListener('click', () => {
+        downloadProject(proj);
+      });
+
+      document.getElementById('deleteProjBtn').addEventListener('click', () => {
+        deleteProject(proj.id);
+      });
+    }
+
+    function parseUploadedHtml(content) {
+      const styleMatches = Array.from(content.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi));
+      const scriptMatches = Array.from(content.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi));
+
+      const css = styleMatches.map((m) => m[1].trim()).filter(Boolean).join('\n\n');
+      const js = scriptMatches.map((m) => m[1].trim()).filter(Boolean).join('\n\n');
+
+      const bodyMatch = content.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+      let html = bodyMatch ? bodyMatch[1] : content;
+      html = html
+        .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+        .replace(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/gi, '')
+        .trim();
+
+      return { html, css, js };
+    }
+
+    async function handleFilesUpload(fileList) {
+      if (!fileList || fileList.length === 0) return;
+      const files = Array.from(fileList);
+
+      for (const file of files) {
+        const text = await file.text();
+        const lower = file.name.toLowerCase();
+
+        if (lower.endsWith('.css')) {
+          const current = getCurrentProject();
+          if (current && currentScreenId === 'editorScreen') {
+            cssArea.value = text;
+            syncColoredView(cssArea);
+            switchPane('cssPane');
+            saveNow();
+          } else {
+            createProject(file.name, { css: text }, true);
+            switchPane('cssPane');
+          }
+        } else if (lower.endsWith('.js')) {
+          const current = getCurrentProject();
+          if (current && currentScreenId === 'editorScreen') {
+            jsArea.value = text;
+            syncColoredView(jsArea);
+            switchPane('jsPane');
+            saveNow();
+          } else {
+            createProject(file.name, { js: text }, true);
+            switchPane('jsPane');
+          }
+        } else if (lower.endsWith('.html') || lower.endsWith('.htm')) {
+          const parsed = parseUploadedHtml(text);
+          createProject(file.name, parsed, true);
+          switchPane('htmlPane');
+        } else {
+          createProject(file.name, { html: text }, true);
+          switchPane('htmlPane');
+        }
+      }
+    }
+
+    function recordHistory(area, snapshot) {
+      const h = historyMap.get(area);
+      if (!h) return;
+      const last = h.undoStack[h.undoStack.length - 1];
+      if (!last || last.value !== snapshot.value) {
+        h.undoStack.push({
+          value: snapshot.value,
+          selStart: snapshot.selStart,
+          selEnd: snapshot.selEnd
+        });
+        if (h.undoStack.length > 100) {
+          h.undoStack.shift();
+        }
+        h.redoStack = [];
+      }
+      updateHistoryButtons();
+    }
+
+    function updateHistoryButtons() {
+      const h = historyMap.get(activeEditor);
+      if (!h) return;
+      undoAction.disabled = h.undoStack.length === 0;
+      redoAction.disabled = h.redoStack.length === 0;
+    }
+
+    function undoActive() {
+      const h = historyMap.get(activeEditor);
+      if (!h || h.undoStack.length === 0) return;
+      h.redoStack.push({
+        value: activeEditor.value,
+        selStart: activeEditor.selectionStart,
+        selEnd: activeEditor.selectionEnd
+      });
+      const prev = h.undoStack.pop();
+      activeEditor.value = prev.value;
+      activeEditor.focus();
+      activeEditor.selectionStart = activeEditor.selectionEnd = prev.selStart;
+      syncColoredView(activeEditor);
+      updateStats(activeEditor);
+      updateHistoryButtons();
+      scheduleSave();
+    }
+
+    function redoActive() {
+      const h = historyMap.get(activeEditor);
+      if (!h || h.redoStack.length === 0) return;
+      h.undoStack.push({
+        value: activeEditor.value,
+        selStart: activeEditor.selectionStart,
+        selEnd: activeEditor.selectionEnd
+      });
+      const next = h.redoStack.pop();
+      activeEditor.value = next.value;
+      activeEditor.focus();
+      activeEditor.selectionStart = activeEditor.selectionEnd = next.selStart;
+      syncColoredView(activeEditor);
+      updateStats(activeEditor);
+      updateHistoryButtons();
+      scheduleSave();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function highlightHtml(code) {
+      return escapeHtml(code)
+        .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="tok-comment">$1</span>')
+        .replace(
+          /(&lt;\/?)([a-zA-Z0-9-]+)((?:\s+[a-zA-Z0-9:-]+(?:=(?:"[^"]*"|'[^']*'|[^\s&]+))?)*\s*)(\/?&gt;)/g,
+          (_, open, tag, attrs, close) => {
+            const coloredAttrs = attrs.replace(
+              /([a-zA-Z0-9:-]+)(=)("[^"]*"|'[^']*'|[^\s&]+)/g,
+              '<span class="tok-attr">$1</span>$2<span class="tok-str">$3</span>'
+            );
+            return `${open}<span class="tok-tag">${tag}</span>${coloredAttrs}${close}`;
+          }
+        );
+    }
+
+    function highlightCss(code) {
+      return escapeHtml(code)
+        .replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="tok-comment">$1</span>')
+        .replace(/([a-zA-Z-]+)(\s*:)/g, '<span class="tok-prop">$1</span>$2')
+        .replace(/(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?(?:px|rem|em|%|vh|vw|deg|s)?\b)/g, '<span class="tok-val">$1</span>');
+    }
+
+    function highlightJs(code) {
+      return escapeHtml(code)
+        .replace(/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g, '<span class="tok-comment">$1</span>')
+        .replace(/('[^']*'|"[^"]*"|`[^`]*`)/g, '<span class="tok-str">$1</span>')
+        .replace(/\b(const|let|var|function|return|if|else|for|while|new|true|false|null|undefined)\b/g, '<span class="tok-kw">$1</span>')
+        .replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+    }
+
+    function updateLineNumbers(area, linesEl) {
+      const count = area.value.length === 0 ? 1 : area.value.split('\n').length;
+      const arr = [];
+      for (let i = 1; i <= count; i++) {
+        arr.push(String(i));
+      }
+      linesEl.textContent = arr.join('\n');
+      linesEl.scrollTop = area.scrollTop;
+    }
+
+    function syncColoredView(area) {
+      if (area === htmlArea) {
+        htmlColored.innerHTML = highlightHtml(area.value) + '\n';
+        htmlColored.scrollTop = area.scrollTop;
+        htmlColored.scrollLeft = area.scrollLeft;
+        updateLineNumbers(area, htmlLines);
+      } else if (area === cssArea) {
+        cssColored.innerHTML = highlightCss(area.value) + '\n';
+        cssColored.scrollTop = area.scrollTop;
+        cssColored.scrollLeft = area.scrollLeft;
+        updateLineNumbers(area, cssLines);
+      } else if (area === jsArea) {
+        jsColored.innerHTML = highlightJs(area.value) + '\n';
+        jsColored.scrollTop = area.scrollTop;
+        jsColored.scrollLeft = area.scrollLeft;
+        updateLineNumbers(area, jsLines);
+      }
+    }
+
+    function buildCombinedDocument(html = htmlArea.value, css = cssArea.value, js = jsArea.value) {
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+${css}
+  </style>
+</head>
+<body>
+${html}
+  <script>
+${js}
+  <\/script>
+</body>
+</html>`;
+    }
+
+    function updateStats(target = activeEditor) {
+      if (!target) return;
+      const text = target.value;
+      const lines = text.length === 0 ? 1 : text.split('\n').length;
+      lineCountEl.textContent = `Lines: ${lines}`;
+      charCountEl.textContent = `Chars: ${text.length}`;
+
+      const upToCursor = target.value.slice(0, target.selectionStart);
+      const cursorLines = upToCursor.split('\n');
+      const row = cursorLines.length;
+      const col = cursorLines[cursorLines.length - 1].length + 1;
+      cursorPosEl.textContent = `Ln ${row}, Col ${col}`;
+    }
+
+    function applyAutoCloseTag(area, insertPos) {
+      if (area !== htmlArea) return false;
+      const beforeCursor = area.value.slice(0, insertPos);
+      const afterCursor = area.value.slice(insertPos);
+
+      if (afterCursor.startsWith('</')) return false;
+
+      const match = beforeCursor.match(/<([a-zA-Z][a-zA-Z0-9-]*)(?:\s[^<>]*)?>$/);
+      if (!match) return false;
+
+      const fullOpenTag = match[0];
+      if (fullOpenTag.endsWith('/>')) return false;
+
+      const tagName = match[1].toLowerCase();
+      if (VOID_TAGS.has(tagName)) return false;
+
+      const closingTag = `</${match[1]}>`;
+      area.value = beforeCursor + closingTag + afterCursor;
+      area.selectionStart = area.selectionEnd = insertPos;
+      return true;
+    }
+
+    function ensureActiveProject() {
+      if (!getCurrentProject()) {
+        createProject('Project ' + (state.projects.length + 1), {}, false);
+      }
+    }
+
+    function insertTextAtCursor(area, textToInsert, { allowAutoClose = true } = {}) {
+      ensureActiveProject();
+      recordHistory(area, {
+        value: area.value,
+        selStart: area.selectionStart,
+        selEnd: area.selectionEnd
+      });
+      const start = area.selectionStart ?? area.value.length;
+      const end = area.selectionEnd ?? area.value.length;
+      area.value =
+        area.value.substring(0, start) +
+        textToInsert +
+        area.value.substring(end);
+      const nextPos = start + textToInsert.length;
+      area.focus();
+      area.selectionStart = area.selectionEnd = nextPos;
+
+      if (allowAutoClose && textToInsert.includes('>')) {
+        const lastGtOffset = textToInsert.lastIndexOf('>');
+        const gtPos = start + lastGtOffset + 1;
+        applyAutoCloseTag(area, gtPos);
+      }
+
+      syncColoredView(area);
+      updateStats(area);
+      scheduleSave();
+    }
+
+    function insertSymbol(symbol) {
+      if (!activeEditor) return;
+      insertTextAtCursor(activeEditor, symbol, { allowAutoClose: true });
+    }
+
+    function renderSymbolsBar() {
+      SYMBOLS.forEach((sym) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'symbol-btn';
+        btn.textContent = sym;
+        btn.setAttribute('aria-label', `Insert ${sym}`);
+        btn.addEventListener('click', () => insertSymbol(sym));
+        symbolsBar.appendChild(btn);
+      });
+    }
+
+    function renderSnippetsForPane() {
+      snippetList.innerHTML = '';
+      const list = SNIPPETS[activePaneId] || [];
+      list.forEach((snip) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'snippet-option';
+        btn.textContent = snip.label;
+        btn.addEventListener('click', () => {
+          insertTextAtCursor(activeEditor, snip.code, { allowAutoClose: false });
+          snippetList.classList.remove('open');
+          togglePenMenu(false);
+        });
+        snippetList.appendChild(btn);
+      });
+    }
+
+    function togglePenMenu(forceState) {
+      const nextOpen = typeof forceState === 'boolean' ? forceState : !penMenu.classList.contains('open');
+      penMenu.classList.toggle('open', nextOpen);
+      floatingPenBtn.setAttribute('aria-expanded', String(nextOpen));
+      if (!nextOpen) {
+        snippetList.classList.remove('open');
+      } else {
+        updateHistoryButtons();
+      }
+    }
+
+    async function pasteFullText() {
+      switchScreen('editorScreen');
+      ensureActiveProject();
+      activeEditor?.focus();
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.readText === 'function') {
+          const fullText = await navigator.clipboard.readText();
+          if (typeof fullText === 'string' && fullText.length > 0) {
+            insertTextAtCursor(activeEditor, fullText, { allowAutoClose: false });
+            return;
+          }
+        }
+      } catch {
+        // Fallback if clipboard permission is denied
+      }
+      const manualText = window.prompt('Paste your full text here:');
+      if (typeof manualText === 'string' && manualText.length > 0) {
+        insertTextAtCursor(activeEditor, manualText, { allowAutoClose: false });
+      }
+    }
+
+    function switchPane(paneId) {
+      activePaneId = paneId;
+      langButtons.forEach((btn) => {
+        const isMatch = btn.dataset.pane === paneId;
+        btn.classList.toggle('active', isMatch);
+        btn.setAttribute('aria-pressed', String(isMatch));
+      });
+      panes.forEach((pane) => {
+        pane.classList.toggle('active', pane.id === paneId);
+      });
+      const nextEditor = document.querySelector(`#${paneId} textarea`);
+      if (nextEditor) {
+        activeEditor = nextEditor;
+        syncColoredView(activeEditor);
+        updateStats(activeEditor);
+        updateHistoryButtons();
+      }
+    }
+
+    function switchScreen(screenId) {
+      currentScreenId = screenId;
+      togglePenMenu(false);
+      renderTopNav();
+
+      screens.forEach((sc) => {
+        sc.classList.toggle('active', sc.id === screenId);
+      });
+
+      const showEditorTools = screenId === 'editorScreen';
+      floatingPenWrap.classList.toggle('visible', showEditorTools);
+      symbolsBar.classList.toggle('visible', showEditorTools);
+
+      if (screenId === 'editorScreen') {
+        ensureActiveProject();
+        syncColoredView(activeEditor);
+        updateStats(activeEditor);
+        updateHistoryButtons();
+      } else if (screenId === 'previewScreen') {
+        const proj = getCurrentProject();
+        previewFrame.srcdoc = buildCombinedDocument(
+          proj ? proj.html : htmlArea.value,
+          proj ? proj.css : cssArea.value,
+          proj ? proj.js : jsArea.value
+        );
+      } else if (screenId === 'detailsScreen' && selectedDetailId) {
+        renderProjectDetails(selectedDetailId);
+      } else if (screenId === 'homeScreen') {
+        renderProjectsList();
+      }
+    }
+
+    newProjectBtn.addEventListener('click', () => {
+      const name = window.prompt('Project name:', `Project ${state.projects.length + 1}`);
+      if (name === null) return;
+      createProject(name, { html: '', css: '', js: '' }, true);
+    });
+
+    fileUploadInput.addEventListener('change', (e) => {
+      handleFilesUpload(e.target.files);
+    });
+
+    backToHomeBtn.addEventListener('click', () => {
+      switchScreen('homeScreen');
+    });
+
+    langButtons.forEach((btn) => {
+      btn.addEventListener('click', () => switchPane(btn.dataset.pane));
+    });
+
+    floatingPenBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      togglePenMenu();
+    });
+
+    penMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!floatingPenWrap.contains(e.target)) {
+        togglePenMenu(false);
+      }
+    });
+
+    backHomeAction.addEventListener('click', () => {
+      saveNow();
+      togglePenMenu(false);
+      switchScreen('homeScreen');
+    });
+
+    snippetsAction.addEventListener('click', () => {
+      if (!snippetList.classList.contains('open')) {
+        renderSnippetsForPane();
+        snippetList.classList.add('open');
+      } else {
+        snippetList.classList.remove('open');
+      }
+    });
+
+    undoAction.addEventListener('click', () => {
+      undoActive();
+      togglePenMenu(false);
+    });
+
+    redoAction.addEventListener('click', () => {
+      redoActive();
+      togglePenMenu(false);
+    });
+
+    selectAllAction.addEventListener('click', () => {
+      activeEditor?.focus();
+      activeEditor?.select();
+      updateStats(activeEditor);
+      togglePenMenu(false);
+    });
+
+    pasteAction.addEventListener('click', async () => {
+      togglePenMenu(false);
+      await pasteFullText();
+    });
+
+    clearAction.addEventListener('click', () => {
+      ensureActiveProject();
+      if (activeEditor) {
+        recordHistory(activeEditor, {
+          value: activeEditor.value,
+          selStart: activeEditor.selectionStart,
+          selEnd: activeEditor.selectionEnd
+        });
+        activeEditor.value = '';
+        activeEditor.focus();
+        syncColoredView(activeEditor);
+        updateStats(activeEditor);
+        scheduleSave();
+      }
+      togglePenMenu(false);
+    });
+
+    editors.forEach((area) => {
+      let beforeInputState = {
+        value: area.value,
+        selStart: 0,
+        selEnd: 0
+      };
+
+      area.addEventListener('focus', () => {
+        activeEditor = area;
+        beforeInputState = {
+          value: area.value,
+          selStart: area.selectionStart,
+          selEnd: area.selectionEnd
+        };
+        syncColoredView(area);
+        updateStats(area);
+        updateHistoryButtons();
+      });
+
+      area.addEventListener('beforeinput', () => {
+        beforeInputState = {
+          value: area.value,
+          selStart: area.selectionStart,
+          selEnd: area.selectionEnd
+        };
+      });
+
+      area.addEventListener('input', (e) => {
+        ensureActiveProject();
+        recordHistory(area, beforeInputState);
+        beforeInputState = {
+          value: area.value,
+          selStart: area.selectionStart,
+          selEnd: area.selectionEnd
+        };
+        if (area === htmlArea && e.data === '>') {
+          applyAutoCloseTag(area, area.selectionStart);
+        }
+        syncColoredView(area);
+        updateStats(area);
+        scheduleSave();
+      });
+
+      area.addEventListener('scroll', () => syncColoredView(area));
+      area.addEventListener('click', () => updateStats(area));
+      area.addEventListener('keyup', () => updateStats(area));
+
+      area.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          ensureActiveProject();
+          recordHistory(area, {
+            value: area.value,
+            selStart: area.selectionStart,
+            selEnd: area.selectionEnd
+          });
+          const start = area.selectionStart;
+          const end = area.selectionEnd;
+          area.value =
+            area.value.substring(0, start) +
+            '  ' +
+            area.value.substring(end);
+          area.selectionStart = area.selectionEnd = start + 2;
+          syncColoredView(area);
+          updateStats(area);
+          scheduleSave();
+        }
+      });
+    });
+
+    renderSymbolsBar();
+    loadState();
+    const initialProj = getCurrentProject();
+    if (initialProj) {
+      loadProjectIntoEditors(initialProj);
+    } else {
+      loadProjectIntoEditors(null);
+    }
+    renderProjectsList();
+    switchScreen('homeScreen');
+
+    window.editorActions = {
+      goHome: () => switchScreen('homeScreen'),
+      goEditor: () => switchScreen('editorScreen'),
+      goPreview: () => switchScreen('previewScreen'),
+      createProject,
+      renameProject,
+      downloadCurrent: () => downloadProject(getCurrentProject()),
+      saveNow
+    };
+  </script>
+</body>
+</html>
